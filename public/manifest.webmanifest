@@ -1,0 +1,11 @@
+{
+  "name": "Kevcorsaire — Les Mers Libres",
+  "short_name": "Kevcorsaire",
+  "description": "Aventure navale pirate : vent, bordées, abordages et archipels.",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0b1a24",
+  "theme_color": "#0b1a24",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
