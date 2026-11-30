@@ -1,0 +1,8 @@
+{
+  "$comment": "Kit mobile : l'icône est l'illustration du titre (public/assets/titre.webp), recadrée sur le galion qui tire sa bordée dans la houle. appId et nom : capacitor.config.json.",
+  "icon": {
+    "background": "public/assets/titre.webp",
+    "backgroundCrop": { "left": 60, "top": 10, "width": 860, "height": 860 },
+    "color": "#0b1a24"
+  }
+}
