@@ -16,6 +16,16 @@ Dame Corail et l'Amirale Ysolde Ferrand.
 - **Sauvegarde** versionnée (v2) avec somme de contrôle, copie de secours et migration.
 - **Hors ligne** : service worker + manifeste, installable sur l'écran d'accueil.
 
+## Appli Android
+
+APK installable (Capacitor), plein écran, en portrait comme en paysage, icône et écran de démarrage tirés de l’illustration du titre (le galion qui tire sa bordée dans la houle). L’APK se télécharge depuis le téléphone : <https://github.com/yankamkevin/kevcorsaire/releases/latest/download/kevcorsaire.apk> (l’ouvrir, puis autoriser l’installation).
+
+- Bouton retour : il referme la fenêtre ouverte (pause, réglages, présentation d’une mer), sauf celles qui attendent une réponse (abordage, capitaine, victoire, naufrage) ; en mer il met en pause, au port il revient au menu ; au menu, il quitte l’appli.
+- Quand l’appli passe derrière, le son se coupe et le navire attend en pause au retour.
+- Tout est embarqué, polices comprises ; pas de service worker dans l’appli : elle marche hors ligne.
+
+La CI (`.github/workflows/android.yml`) construit l’APK, le fait jouer au doigt sur un émulateur Android (`tests/e2e/android.mjs` : réglages, port, voile, barre et bordée au doigt, pause, arrière-plan, paysage) puis le publie dans les Releases à chaque fusion. Signature : secrets `ANDROID_KEYSTORE_BASE64` et `ANDROID_KEYSTORE_PASSWORD`, créés par `bash mobile/creer-cle.sh`.
+
 ## Commandes
 Mobile : barre à gauche, voiles et canons à droite, bouton d'action pour accoster / aborder.
 Clavier : ←/→ (ou Q/D) barre, ↑/↓ (Z/S) voiles, J / L tirer bâbord / tribord (Espace = côté aligné),

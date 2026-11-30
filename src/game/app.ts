@@ -5,6 +5,8 @@ import { shopAtPort } from '../bot/campaign';
 import { BOSSES } from '../data/enemies';
 import { seaById } from '../data/seas';
 import { Input } from '../input/input';
+import type { JeuNatif } from '../native/natif';
+import type { ActionRetour, EtatRetour } from '../native/retour';
 import { Renderer } from '../render/renderer';
 import type { KeyValueStore } from '../save/save';
 import { defaultProfile, loadSave, writeSave } from '../save/save';
@@ -29,7 +31,7 @@ declare const __APP_VERSION__: string;
 type Screen = 'titre' | 'port' | 'mer' | 'fin';
 
 /** Application : écrans, boucle de jeu, entrées, rendu et audio autour d'une Session. */
-export class App {
+export class App implements JeuNatif {
   private session: Session;
   private renderer: Renderer;
   private audio = new AudioEngine();
@@ -64,12 +66,7 @@ export class App {
     });
     this.applySettings(this.session.profile.settings);
     window.addEventListener('resize', () => this.renderer.resize());
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) {
-        this.audio.suspend();
-        if (this.screen === 'mer' && !this.overlay && !this.autopilot) this.openPause();
-      } else this.audio.resume();
-    });
+    document.addEventListener('visibilitychange', () => this.veille(document.hidden));
     const unlock = (): void => this.audio.unlock();
     window.addEventListener('pointerdown', unlock);
     window.addEventListener('keydown', unlock);
@@ -378,12 +375,34 @@ export class App {
     this.hud.setAction(s.canDock() ? 'Accoster' : s.boardTarget() ? 'À l’abordage !' : null);
   }
 
+  /** Arrière-plan (onglet caché, appli Android derrière) : son coupé et pause en mer. */
+  veille(cachee: boolean): void {
+    if (!cachee) return this.audio.resume();
+    this.audio.suspend();
+    if (this.screen === 'mer' && !this.overlay && !this.autopilot) this.openPause();
+  }
+
+  /** Bouton retour d'Android (src/native/retour.ts). */
+  etatRetour(): EtatRetour {
+    return { ecran: this.screen, fenetre: this.duelView ? 'duel' : this.fenetre() };
+  }
+
+  retour(a: Exclude<ActionRetour, 'quitter'>): void {
+    if (a === 'fermer') this.closeOverlay();
+    else if (a === 'pause') this.openPause();
+    else if (a === 'titre') this.showTitle();
+  }
+
+  private fenetre(): string | null {
+    return this.overlay?.querySelector('[data-testid]')?.getAttribute('data-testid') ?? (this.overlay ? 'fenetre' : null);
+  }
+
   /** Accès de test (Playwright) et de démonstration. */
   debug(): Record<string, unknown> {
     return {
       session: () => this.session,
       screen: () => this.screen,
-      overlay: () => this.overlay?.querySelector('[data-testid]')?.getAttribute('data-testid') ?? (this.overlay ? 'fenetre' : null),
+      overlay: () => this.fenetre(),
       autoplay: (on: boolean, speed = 1) => {
         this.autopilot = on ? new Autopilot() : null;
         this.speed = speed;
