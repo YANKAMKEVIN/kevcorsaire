@@ -144,8 +144,9 @@ export async function diag(what) {
  * Java enregistrée par Android dans la DropBox, lisible sans droits root). */
 export async function pileANR() {
   const anr = await sh('dumpsys dropbox --print data_app_anr').catch(() => '');
-  const debut = anr.lastIndexOf('"main" prio=');
-  if (debut < 0) return;
+  // Le rapport contient aussi les piles d'autres processus (system_server…) : celle de l'appli suit sa ligne de commande.
+  const debut = anr.indexOf('"main" prio=', anr.lastIndexOf(`Cmd line: ${PKG}`));
+  if (debut < 0 || !anr.includes(`Cmd line: ${PKG}`)) return;
   const pile = anr.slice(debut).split('\n').slice(0, 40);
   const fin = pile.findIndex((l, i) => i > 0 && !l.trim());
   console.log(`      fil principal pendant l'ANR :\n${pile.slice(0, fin > 0 ? fin : 40).map((l) => '      > ' + l.trim()).join('\n')}`);
