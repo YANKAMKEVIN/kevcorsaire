@@ -3,7 +3,7 @@ import type { Cargo } from '../data/goods';
 import type { ShipClassId } from '../data/ships';
 import type { UpgradeLevels } from '../data/upgrades';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export interface Settings {
   music: number;
@@ -53,6 +53,8 @@ export interface Profile {
   stats: Stats;
   settings: Settings;
   introsSeen: number[];
+  /** Premier geste guidé fait (main fantôme du premier voyage) : elle ne revient plus. */
+  guideDone: boolean;
   endingSeen: boolean;
   writes: number;
 }
