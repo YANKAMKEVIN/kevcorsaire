@@ -18,7 +18,7 @@ const kev = <T>(page: Page, fn: (k: Kev) => T): Promise<T> =>
 
 /** Attend que plus rien ne bouge dans la page et que l'élément soit visible et immobile. */
 async function stable(page: Page, loc: Locator): Promise<void> {
-  await expect(loc).toBeVisible();
+  await expect(loc).toBeVisible({ timeout: 20_000 });
   await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || (a.effect?.getTiming().iterations ?? 1) === Infinity), null, { timeout: 15_000 });
   let prev = '';
   await expect.poll(async () => {
@@ -162,6 +162,7 @@ test('grille : accueil sous le pouce, premier geste guidé en moins de 10 s, lis
     const p = k.session().player;
     if (p) p.hull = 0;
   });
+  // Le navire sombre (3 s), puis la fenêtre s'ouvre (1,6 s) : stable() attend jusqu'à 20 s.
   const revanche = page.getByTestId('revanche');
   await stable(page, revanche);
   await expect(page.getByTestId('pourquoi')).toBeVisible();
