@@ -373,7 +373,7 @@ export class App implements JeuNatif {
     const t0 = performance.now();
     this.autoDecide();
     if (this.screen === 'mer') this.updateSea(dtReal);
-    if (this.screen === 'mer' && this.session.world) {
+    if (this.screen === 'mer' && this.session.world && this.renderer.doitDessiner(this.session.world, !!this.overlay)) {
       const s = this.session.profile.settings;
       this.renderer.render(this.session.world, this.overlay ? 0 : dtReal, { aimHelp: s.aimHelp, shake: s.shake });
       this.renderer.reportFrameTime(performance.now() - t0);
@@ -459,6 +459,7 @@ export class App implements JeuNatif {
         this.speed = speed;
       },
       quality: () => this.renderer.quality,
+      images: () => this.renderer.images,
       fire: (side: 'babord' | 'tribord') => {
         const w = this.session.world;
         const p = this.session.player;

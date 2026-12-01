@@ -5,6 +5,7 @@ interface Kev {
   session: () => { profile: { gold: number; stats: { shots: number } }; player: { heading: number; sailTarget: number; reload: Record<string, number> } | null; phase: string };
   screen: () => string;
   overlay: () => string | null;
+  images: () => number;
 }
 
 /** Évalue fn(window.__kev) dans la page. */
@@ -56,8 +57,14 @@ test('parcours joueur : titre, premier voyage, commandes, pause, port, sauvegard
   // Pause puis retour au menu : la partie est sauvegardée.
   await page.getByTestId('pause').click();
   await expect(page.getByTestId('reprendre')).toBeVisible();
+  // Sous la pause, la scène arrêtée n'est plus redessinée ; elle reprend avec la navigation.
+  await page.waitForTimeout(300);
+  const figee = await kev(page, (k) => k.images());
+  await page.waitForTimeout(500);
+  expect(await kev(page, (k) => k.images())).toBe(figee);
   await page.getByTestId('reprendre').click();
   await expect(page.getByTestId('reprendre')).toHaveCount(0);
+  await expect.poll(() => kev(page, (k) => k.images())).toBeGreaterThan(figee);
   await page.getByTestId('pause').click();
   await page.getByText('Quitter vers le menu').click();
   await expect(page.getByTestId('jouer')).toHaveText('Lever l’ancre');

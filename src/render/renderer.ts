@@ -29,6 +29,10 @@ export class Renderer {
   private maxDpr = 2;
   private slowFrames = 0;
   private wakeTimer = 0;
+  /** Scène déjà dessinée sous la fenêtre ouverte (voir doitDessiner). */
+  private figee: World | null = null;
+  /** Images de la scène dessinées depuis le lancement (crochet de test). */
+  images = 0;
 
   constructor(parent: HTMLElement) {
     this.canvas = document.createElement('canvas');
@@ -40,7 +44,26 @@ export class Renderer {
     this.resize();
   }
 
+  /**
+   * Sous une fenêtre (pause, présentation, abordage…), la simulation est arrêtée et la scène ne
+   * change plus : on la dessine une fois, puis plus jusqu'à la fermeture de la fenêtre ou un
+   * redimensionnement (qui efface le canevas). La redessiner à chaque image, avec le flou de la
+   * fenêtre recalculé par-dessus, occupait pour rien le rendu : sur un téléphone lent (émulateur
+   * logiciel de la CI, jusqu'à 9 s par image), le fil principal d'Android restait bloqué et
+   * l'appli était déclarée « ne répond pas » au premier appui ou en tournant l'écran.
+   */
+  doitDessiner(world: World, sousFenetre: boolean): boolean {
+    if (!sousFenetre) {
+      this.figee = null;
+      return true;
+    }
+    if (this.figee === world) return false;
+    this.figee = world;
+    return true;
+  }
+
   resize(): void {
+    this.figee = null;
     const w = window.innerWidth;
     const h = window.innerHeight;
     this.dpr = Math.min(window.devicePixelRatio || 1, this.maxDpr);
@@ -156,6 +179,7 @@ export class Renderer {
   }
 
   render(world: World, dt: number, opts: RenderOptions): void {
+    this.images++;
     this.ensureLayers(world);
     const ctx = this.ctx;
     const player = world.ships[0] && world.ships[0].kind === 'joueur' ? world.ships[0] : null;
