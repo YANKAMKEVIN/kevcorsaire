@@ -62,13 +62,42 @@ export async function front() {
   await sleep(1500);
 }
 
-/** Touche retour du téléphone, appli ramenée au premier plan d'abord. */
+/** Nombre d'images dessinées par l'appli (Android, `dumpsys gfxinfo`), ou -1 si illisible. */
+async function imagesDessinees() {
+  const m = (await sh(`dumpsys gfxinfo ${PKG}`).catch(() => '')).match(/Total frames rendered: (\d+)/);
+  return m ? Number(m[1]) : -1;
+}
+
+/**
+ * Attend que l'appli ait fini de dessiner avant d'appuyer (touche ou toucher). Sur l'émulateur
+ * logiciel de la CI, une image d'un écran DOM (accueil, port, fenêtre) coûte de 2 à 5 s
+ * (`dumpsys gfxinfo`) ; pendant ce dessin, le fil principal d'Android attend la fin de l'image
+ * précédente, et un appui arrivé à ce moment reste plus de 5 s en file : Android déclare l'appli
+ * « ne répond pas » et la ferme. On attend donc qu'aucune nouvelle image n'ait été dessinée
+ * pendant 3 s. En mer, la scène se redessine sans cesse : on n'attend pas plus de `maxMs`.
+ */
+export async function ecranStable(maxMs = 8000) {
+  const fin = Date.now() + maxMs;
+  let avant = await imagesDessinees();
+  let calme = 0;
+  while (Date.now() < fin) {
+    await sleep(1000);
+    const n = await imagesDessinees();
+    calme = n === avant ? calme + 1 : 0;
+    if (calme >= 3) return true;
+    avant = n;
+  }
+  return false;
+}
+
+/** Touche retour du téléphone, appli ramenée au premier plan et écran stable d'abord. */
 export async function back() {
   await front();
+  await ecranStable();
   await sh('input keyevent KEYCODE_BACK');
 }
 
-/** Toucher réel au centre d'un élément (amené à l'écran d'abord). `holdMs` : doigt maintenu.
+/** Toucher réel au centre d'un élément (amené à l'écran d'abord, écran stable : voir ecranStable). `holdMs` : doigt maintenu.
  * Sans attendre la fin si `background` (pour lire l'état du jeu pendant l'appui). */
 export async function tapOn(page, sel, { holdMs = 0, background = false, fx = 0.5, fy = 0.5 } = {}) {
   await front();
@@ -76,6 +105,7 @@ export async function tapOn(page, sel, { holdMs = 0, background = false, fx = 0.
   const find = (s) => (s.startsWith('text=') ? [...document.querySelectorAll('button, a, [role=button]')].find((e) => e.offsetParent && e.textContent.trim().startsWith(s.slice(5))) : document.querySelector(s));
   await page.evaluate(([f, s]) => new Function(`return ${f}`)()(s)?.scrollIntoView({ block: 'center', inline: 'center' }), [find.toString(), sel]);
   await sleep(400);
+  await ecranStable();
   const r = await page.evaluate(
     ([f, s, fx, fy]) => {
       const el = new Function(`return ${f}`)()(s);
