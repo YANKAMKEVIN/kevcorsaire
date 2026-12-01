@@ -101,12 +101,32 @@ export async function tapOn(page, sel, { holdMs = 0, background = false, fx = 0.
 export async function diag(what) {
   const focus = (await sh('dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -2')).trim().replace(/\s+/g, ' ');
   const tag = PKG.split('.').pop();
-  const re = new RegExp(`Capacitor/AppPlugin|Capacitor/Console|Firing change|backButton|ANR in|not responding|AndroidRuntime|Fatal signal|lowmemorykiller|lmkd|chromium.*(crash|Renderer)|has died|ActivityTaskManager.*(${tag}|finish)|${tag}.*(died|Kill)|InputDispatcher.*(drop|focus)|${tag.toUpperCase()}`);
+  const re = new RegExp(`Capacitor/AppPlugin|Capacitor/Console|Firing change|backButton|ANR in|not responding|AndroidRuntime|Fatal signal|lowmemorykiller|lmkd|chromium.*(crash|Renderer)|has died|ActivityTaskManager.*(${tag}|finish)|${tag}.*(died|Kill)|InputDispatcher.*(drop|focus)|Davey|app_time_stats|${tag.toUpperCase()}`);
   const log = (await sh('logcat -d -v time'))
     .split('\n')
     .filter((l) => !/AppsFilter|ImeTracker|InputMethod/.test(l) && re.test(l))
     .slice(-25);
   console.log(`      ${what}\n      focus : ${focus}\n${log.map((l) => '      | ' + l.trim()).join('\n')}`);
+  await pileANR();
+}
+
+/** Après une « Application ne répond pas » : où le fil principal de l'appli était bloqué (pile
+ * Java enregistrée par Android dans la DropBox, lisible sans droits root). */
+export async function pileANR() {
+  const anr = await sh('dumpsys dropbox --print data_app_anr').catch(() => '');
+  const debut = anr.lastIndexOf('"main" prio=');
+  if (debut < 0) return;
+  const pile = anr.slice(debut).split('\n').slice(0, 40);
+  const fin = pile.findIndex((l, i) => i > 0 && !l.trim());
+  console.log(`      fil principal pendant l'ANR :\n${pile.slice(0, fin > 0 ? fin : 40).map((l) => '      > ' + l.trim()).join('\n')}`);
+}
+
+/** Images rendues par l'appli depuis le dernier appel (Android, `dumpsys gfxinfo`), puis remise à zéro. */
+export async function rendu() {
+  const g = await sh(`dumpsys gfxinfo ${PKG}`).catch(() => '');
+  await sh(`dumpsys gfxinfo ${PKG} reset`).catch(() => '');
+  const val = (re) => g.match(re)?.[1] ?? '?';
+  return `${val(/Total frames rendered: (\d+)/)} images, ${val(/Janky frames: (\d+ \([\d.]+%\))/)} saccadées, médiane ${val(/50th percentile: (\d+ms)/)}, 99e centile ${val(/99th percentile: (\d+ms)/)}`;
 }
 
 /** Installation propre puis lancement ; renvoie la page de la WebView du jeu. */

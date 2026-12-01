@@ -9,7 +9,7 @@
  */
 import { spawn } from 'node:child_process';
 import { createWriteStream, mkdirSync, readFileSync } from 'node:fs';
-import { back, check, diag, finish, homeAndBack, inForeground, launch, measureFps, MIN_FPS, rotate, screenPoint, sh, shot, sleep, tapOn, until, VERSION } from './android-kit.mjs';
+import { back, check, diag, finish, homeAndBack, inForeground, launch, measureFps, MIN_FPS, rendu, rotate, screenPoint, sh, shot, sleep, tapOn, until, VERSION } from './android-kit.mjs';
 
 const APK = process.argv[2] || 'android/app/build/outputs/apk/debug/app-debug.apk';
 const T = (id) => `[data-testid="${id}"]`;
@@ -34,6 +34,7 @@ async function toucherVers(page, sel, libelle, fn, arg = null) {
 
 /** Bouton retour, puis attente de l'état attendu. */
 async function retourVers(page, libelle, fn, arg = null) {
+  console.log(`      rendu avant le retour : ${await rendu()}`);
   await back();
   if (await until(page, libelle, fn, 8000, arg)) check(true, libelle);
   else await diag(libelle);
