@@ -5,13 +5,14 @@ interface Kev {
   session: () => { profile: { gold: number; stats: { shots: number } }; player: { heading: number; sailTarget: number; reload: Record<string, number> } | null; phase: string };
   screen: () => string;
   overlay: () => string | null;
+  images: () => number;
 }
 
 /** Évalue fn(window.__kev) dans la page. */
 const kev = <T>(page: Page, fn: (k: Kev) => T): Promise<T> =>
   page.evaluate((code) => new Function('k', `return (${code})(k);`)((window as unknown as { __kev: unknown }).__kev), fn.toString()) as Promise<T>;
 
-test('parcours joueur : titre, port, mer, commandes, pause, sauvegarde', async ({ page }) => {
+test('parcours joueur : titre, premier voyage, commandes, pause, port, sauvegarde', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => {
@@ -20,25 +21,16 @@ test('parcours joueur : titre, port, mer, commandes, pause, sauvegarde', async (
   await page.goto('/?graine=7');
   await expect(page.locator('.logo')).toContainText('Kevcorsaire');
   await page.getByTestId('jouer').click();
+  // Premier voyage : « Lever l'ancre » sur la présentation de la mer part directement en mer.
   await page.getByTestId('intro-ok').click();
-  await expect(page.locator('.port-head h1')).toHaveText('Port-Franc');
-
-  // Les onglets du port.
-  for (const tab of ['chantier', 'taverne', 'marche', 'carte', 'quai']) {
-    await page.locator(`[data-tab="${tab}"]`).click();
-    await expect(page.locator(`[data-tab="${tab}"]`)).toHaveClass(/active/);
-  }
-  await page.locator('[data-tab="carte"]').click();
-  await expect(page.locator('.sea-card.locked')).toHaveCount(3);
-  await page.locator('[data-tab="quai"]').click();
-
-  await page.getByTestId('prendre-la-mer').click();
   await expect.poll(() => kev(page, (k) => k.screen())).toBe('mer');
   await expect(page.getByTestId('hud-or')).toBeVisible();
 
-  // Voile : hisser.
+  // Voile : hisser (le geste que montre la main fantôme).
+  await expect(page.getByTestId('guide-main')).toBeVisible();
   await page.getByTestId('voile-plus').click();
   await expect.poll(() => kev(page, (k) => k.session().player?.sailTarget)).toBe(2);
+  await expect(page.getByTestId('guide-main')).toBeHidden();
 
   // Barre tactile : glisser vers tribord fait tourner le navire.
   const h0 = await kev(page, (k) => k.session().player?.heading ?? 0);
@@ -65,8 +57,32 @@ test('parcours joueur : titre, port, mer, commandes, pause, sauvegarde', async (
   // Pause puis retour au menu : la partie est sauvegardée.
   await page.getByTestId('pause').click();
   await expect(page.getByTestId('reprendre')).toBeVisible();
+  // Sous la pause, la scène arrêtée n'est plus redessinée ; elle reprend avec la navigation.
+  await page.waitForTimeout(300);
+  const figee = await kev(page, (k) => k.images());
+  await page.waitForTimeout(500);
+  expect(await kev(page, (k) => k.images())).toBe(figee);
   await page.getByTestId('reprendre').click();
   await expect(page.getByTestId('reprendre')).toHaveCount(0);
+  await expect.poll(() => kev(page, (k) => k.images())).toBeGreaterThan(figee);
+  await page.getByTestId('pause').click();
+  await page.getByText('Quitter vers le menu').click();
+  await expect(page.getByTestId('jouer')).toHaveText('Lever l’ancre');
+
+  // Une partie existe : « Lever l'ancre » mène au port, et ses onglets.
+  await page.getByTestId('jouer').click();
+  await expect(page.locator('.port-head h1')).toHaveText('Port-Franc');
+  for (const tab of ['chantier', 'taverne', 'marche', 'carte', 'quai']) {
+    await page.locator(`[data-tab="${tab}"]`).click();
+    await expect(page.locator(`[data-tab="${tab}"]`)).toHaveClass(/active/);
+  }
+  await page.locator('[data-tab="carte"]').click();
+  await expect(page.locator('.sea-card.locked')).toHaveCount(3);
+  await page.locator('[data-tab="quai"]').click();
+  await page.getByTestId('prendre-la-mer').click();
+  await expect.poll(() => kev(page, (k) => k.screen())).toBe('mer');
+  // La main ne revient pas.
+  await expect(page.getByTestId('guide-main')).toBeHidden();
   await page.getByTestId('pause').click();
   await page.getByText('Quitter vers le menu').click();
   await expect(page.getByTestId('jouer')).toHaveText('Lever l’ancre');
@@ -80,7 +96,6 @@ test('clavier : barre, voile et tir', async ({ page, isMobile }) => {
   await page.goto('/?graine=8');
   await page.getByTestId('jouer').click();
   await page.getByTestId('intro-ok').click();
-  await page.getByTestId('prendre-la-mer').click();
   await expect.poll(() => kev(page, (k) => k.screen())).toBe('mer');
   const h0 = await kev(page, (k) => k.session().player?.heading ?? 0);
   await page.keyboard.down('ArrowLeft');

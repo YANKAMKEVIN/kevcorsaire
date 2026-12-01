@@ -7,6 +7,7 @@ import { inArc } from '../sim/cannon';
 import type { Ship, Side, World } from '../sim/types';
 import { pointOfSail } from '../sim/wind';
 import { button, fmt, h, icon } from './dom';
+import { CARTE, formeCarte } from './palette';
 
 export interface HudHooks {
   pause: () => void;
@@ -102,6 +103,11 @@ export class Hud {
     };
     helm.addEventListener('pointerup', end);
     helm.addEventListener('pointercancel', end);
+  }
+
+  /** Une commande de l'interface en mer, par son data-testid (pour la main du premier geste). */
+  commande(id: string): HTMLElement | null {
+    return this.el.querySelector<HTMLElement>(`[data-testid="${id}"]`);
   }
 
   setAction(label: string | null): void {
@@ -210,14 +216,30 @@ export class Hud {
     }
     for (const s of w.ships) {
       if (s.team !== 'ennemi' || s.sinking >= 0) continue;
-      g.fillStyle = s.kind === 'boss' ? '#ff5a3c' : s.kind === 'marchand' ? '#f6ead2' : s.kind === 'fort' ? '#9b9284' : '#e8865a';
+      // Couleur ET forme : carré pour un marchand, losange pour un fort, rond pour un navire de guerre.
+      const { couleur, forme } = formeCarte(s.kind);
+      const x = s.x * k;
+      const y = s.y * k;
+      g.fillStyle = couleur;
       g.beginPath();
-      g.arc(s.x * k, s.y * k, s.kind === 'boss' ? 5 : 3, 0, TAU);
+      if (forme === 'carre') g.rect(x - 3.5, y - 3.5, 7, 7);
+      else if (forme === 'losange') {
+        g.moveTo(x, y - 4.5);
+        g.lineTo(x + 4.5, y);
+        g.lineTo(x, y + 4.5);
+        g.lineTo(x - 4.5, y);
+        g.closePath();
+      } else g.arc(x, y, forme === 'grand-rond' ? 6 : 3.5, 0, TAU);
       g.fill();
+      if (forme === 'grand-rond') {
+        g.strokeStyle = '#fff4ea';
+        g.lineWidth = 1.5;
+        g.stroke();
+      }
     }
     g.translate(p.x * k, p.y * k);
     g.rotate(p.heading);
-    g.fillStyle = '#ffd56b';
+    g.fillStyle = CARTE.joueur;
     g.beginPath();
     g.moveTo(8, 0);
     g.lineTo(-5, -4.5);

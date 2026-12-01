@@ -58,11 +58,24 @@ describe('sauvegarde versionnée', () => {
     store.setItem(SAVE_KEY, JSON.stringify({ sum: fnv1a(json), data: json }));
     const r = loadSave(store);
     expect(r.source).toBe('principale');
-    expect(r.data.version).toBe(2);
+    expect(r.data.version).toBe(SAVE_VERSION);
     expect(r.data.gold).toBe(777);
+    expect(r.data.guideDone).toBe(false);
     expect(r.data.ship.cls).toBe('fregate');
     expect(r.data.unlocked).toBe(3);
     expect(r.data.settings.music).toBe(0);
+  });
+
+  it('migre la v2 : la main du premier geste ne revient pas à qui a déjà navigué', () => {
+    const base = { ...defaultProfile(), version: 2 } as Record<string, unknown>;
+    delete base.guideDone;
+    const veteran = { ...base, stats: { ...defaultProfile().stats, frames: 5400, shots: 12 } };
+    expect(migrate(veteran)).toMatchObject({ version: 3, guideDone: true });
+    expect(migrate(base)).toMatchObject({ version: 3, guideDone: false });
+    const store = memoryStore();
+    const json = JSON.stringify(veteran);
+    store.setItem(SAVE_KEY, JSON.stringify({ sum: fnv1a(json), data: json }));
+    expect(loadSave(store).data.guideDone).toBe(true);
   });
 
   it('refuse une sauvegarde d’une version future', () => {

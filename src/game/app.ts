@@ -4,6 +4,9 @@ import { Autopilot } from '../bot/autopilot';
 import { shopAtPort } from '../bot/campaign';
 import { BOSSES } from '../data/enemies';
 import { seaById } from '../data/seas';
+import { guideCible, premierGeste } from '../meta/guide';
+import type { CauseNaufrage } from '../meta/praise';
+import { titreVictoire } from '../meta/praise';
 import { Input } from '../input/input';
 import type { JeuNatif } from '../native/natif';
 import type { ActionRetour, EtatRetour } from '../native/retour';
@@ -12,8 +15,9 @@ import type { KeyValueStore } from '../save/save';
 import { defaultProfile, loadSave, writeSave } from '../save/save';
 import type { Settings } from '../save/schema';
 import { fire } from '../sim/cannon';
-import type { Controls, GameEvent } from '../sim/types';
+import type { Controls, GameEvent, Ship } from '../sim/types';
 import { clear, h } from '../ui/dom';
+import { GuideView } from '../ui/guide';
 import { Hud, alignedSides, nextAmmo } from '../ui/hud';
 import { DuelView, bossDefeat, bossIntro, confirm, controlsHelp, ending, modal, optionsBlock, pause, seaIntro, wreck } from '../ui/modals';
 import { PortScreen } from '../ui/port';
@@ -38,6 +42,11 @@ export class App implements JeuNatif {
   private input = new Input();
   private ui: HTMLElement;
   private hud: Hud;
+  private guide = new GuideView();
+  /** Voile visée au départ de la sortie (le premier geste guidé la hisse). */
+  private voileDepart = 1;
+  /** Dernier coup reçu pendant la sortie : il explique un naufrage. */
+  private dernierCoup: CauseNaufrage | null = null;
   private screen: Screen = 'titre';
   private overlay: HTMLElement | null = null;
   private duelView: DuelView | null = null;
@@ -64,6 +73,7 @@ export class App implements JeuNatif {
       ammo: () => this.cycleAmmo(),
       press: () => this.audio.unlock(),
     });
+    this.hud.el.append(this.guide.el);
     this.applySettings(this.session.profile.settings);
     window.addEventListener('resize', () => this.renderer.resize());
     document.addEventListener('visibilitychange', () => this.veille(document.hidden));
@@ -135,25 +145,33 @@ export class App implements JeuNatif {
     });
     this.setScreen('port', port.el, 'port');
     const p = this.session.profile;
-    if (intro && !p.introsSeen.includes(p.sea)) this.showSeaIntro();
+    // Premier voyage : « Lever l'ancre » sur la présentation part en mer tout de suite
+    // (deux touchers entre l'accueil et le premier geste de jeu).
+    if (intro && !p.introsSeen.includes(p.sea)) this.showSeaIntro(!p.guideDone);
   }
 
-  private showSeaIntro(): void {
+  /** Présentation d'une mer ; `puisLarguer` : son bouton « Lever l'ancre » part en mer. */
+  private showSeaIntro(puisLarguer: boolean): void {
     const p = this.session.profile;
     this.openOverlay(seaIntro(seaById(p.sea), () => {
       if (!p.introsSeen.includes(p.sea)) p.introsSeen.push(p.sea);
       this.session.save();
       this.closeOverlay();
+      if (puisLarguer) this.startSea();
     }));
   }
 
   private startSea(): void {
     const p = this.session.profile;
-    if (!p.introsSeen.includes(p.sea)) return this.showSeaIntro();
+    // Le joueur a demandé à prendre la mer : la présentation lue, on largue sans second toucher.
+    if (!p.introsSeen.includes(p.sea)) return this.showSeaIntro(true);
     this.session.setSail();
     this.input.reset(1);
     this.bossShown = this.session.world?.bossState === 'vaincu';
     this.wreckTimer = 0;
+    this.dernierCoup = null;
+    this.voileDepart = this.session.player?.sailTarget ?? 1;
+    this.guide.montrer(null, null);
     this.hud.resetToasts();
     this.setScreen('mer', this.hud.el, `mer${p.sea}` as ThemeId);
     this.audio.ui('cloche');
@@ -218,9 +236,13 @@ export class App implements JeuNatif {
     const boss = BOSSES[sea.boss];
     const last = this.session.bossOutcome === 'fin';
     const next = !last && sea.id < 4 ? seaById(sea.id + 1).name : null;
+    const w = this.session.world;
+    const p = this.session.player;
+    const exploit = { capitaine: boss.captain, coules: w?.sunk ?? 0, pris: w?.captured ?? 0, images: w?.frame ?? 0, coque: p ? p.hull / p.stats.hullMax : 1 };
+    const titre = titreVictoire(this.seed, this.session.profile.bosses.length);
     this.audio.setTheme('fin');
     this.audio.ui('gloire');
-    this.openOverlay(bossDefeat(boss, last, next, () => {
+    this.openOverlay(bossDefeat(boss, { titre, exploit, derniere: last, merSuivante: next }, () => {
       this.session.continueAfterBoss();
       if (this.session.phase === 'fin') this.showEnding();
       else {
@@ -250,11 +272,33 @@ export class App implements JeuNatif {
         this.audio.setTheme('capitaine');
         if (!this.autopilot) this.openOverlay(bossIntro(BOSSES[e.boss], () => this.closeOverlay()));
       }
+      if (p) this.noterCoup(e, p);
       if (s.haptics && p && 'vibrate' in navigator) {
         if (e.t === 'impact' && e.ship === p.id) navigator.vibrate?.(30);
         if (e.t === 'tir' && e.ship === p.id) navigator.vibrate?.(15);
       }
     }
+  }
+
+  /** Retient ce qui a frappé le navire en dernier (pour expliquer un naufrage). */
+  private noterCoup(e: GameEvent, p: Ship): void {
+    if ((e.t === 'impact' || e.t === 'brulure' || e.t === 'echoue') && e.ship !== p.id) return;
+    if ((e.t === 'eperon' || e.t === 'explosion') && Math.hypot(e.x - p.x, e.y - p.y) > 120) return;
+    if (e.t === 'impact') this.dernierCoup = 'boulets';
+    else if (e.t === 'echoue') this.dernierCoup = 'recifs';
+    else if (e.t === 'eperon') this.dernierCoup = 'eperon';
+    else if (e.t === 'brulure' || e.t === 'explosion') this.dernierCoup = 'feu';
+  }
+
+  /** Main fantôme du premier voyage : montrée jusqu'à ce que la voile monte, puis plus jamais. */
+  private guider(p: Ship): void {
+    const prof = this.session.profile;
+    if (!prof.guideDone && this.guide.visible && premierGeste(this.voileDepart, p.sailTarget)) {
+      prof.guideDone = true;
+      this.session.save();
+    }
+    const cible = guideCible({ fait: prof.guideDone, ecran: this.screen, fenetre: !!this.overlay, pilote: !!this.autopilot });
+    this.guide.montrer(cible, cible ? this.hud.commande(cible) : null);
   }
 
   private controls(): Controls {
@@ -329,7 +373,7 @@ export class App implements JeuNatif {
     const t0 = performance.now();
     this.autoDecide();
     if (this.screen === 'mer') this.updateSea(dtReal);
-    if (this.screen === 'mer' && this.session.world) {
+    if (this.screen === 'mer' && this.session.world && this.renderer.doitDessiner(this.session.world, !!this.overlay)) {
       const s = this.session.profile.settings;
       this.renderer.render(this.session.world, this.overlay ? 0 : dtReal, { aimHelp: s.aimHelp, shake: s.shake });
       this.renderer.reportFrameTime(performance.now() - t0);
@@ -362,9 +406,15 @@ export class App implements JeuNatif {
       this.wreckTimer += dt;
       if (this.wreckTimer > 1.6) {
         this.audio.ui('defaite');
-        this.openOverlay(wreck(() => {
-          s.recoverFromWreck();
-          this.enterPort();
+        this.openOverlay(wreck(this.dernierCoup, {
+          revanche: () => {
+            s.recoverFromWreck();
+            this.startSea();
+          },
+          port: () => {
+            s.recoverFromWreck();
+            this.enterPort();
+          },
         }));
       }
     }
@@ -372,6 +422,7 @@ export class App implements JeuNatif {
     const w = s.world;
     if (!p || !w) return;
     this.hud.update(s, p, alignedSides(w, p));
+    this.guider(p);
     this.hud.setAction(s.canDock() ? 'Accoster' : s.boardTarget() ? 'À l’abordage !' : null);
   }
 
@@ -408,6 +459,7 @@ export class App implements JeuNatif {
         this.speed = speed;
       },
       quality: () => this.renderer.quality,
+      images: () => this.renderer.images,
       fire: (side: 'babord' | 'tribord') => {
         const w = this.session.world;
         const p = this.session.player;

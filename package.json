@@ -1,6 +1,6 @@
 {
   "name": "kevcorsaire",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Kevcorsaire : aventure navale pirate originale — navigation au vent, canonnades, abordages, archipel. Jouable au doigt et au clavier.",
   "scripts": {
     "dev": "vite",

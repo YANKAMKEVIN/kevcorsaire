@@ -13,7 +13,10 @@ Dame Corail et l'Amirale Ysolde Ferrand.
 - **Abordage** : duel au sabre en 5 manches (Charge > Feinte > Riposte > Charge), on lit les intentions de l'adversaire.
 - **Quatre mers** : Émeraude, Brisants (tempête), Lanternes (brume), Fosse Pourpre (lave), chacune avec son port, ses forts, ses brûlots et son capitaine à plusieurs phases.
 - **Port** : chantier (réparation, améliorations, 5 navires), taverne (équipage, rumeurs), marché (sel, rhum, épices, soie), carte.
-- **Sauvegarde** versionnée (v2) avec somme de contrôle, copie de secours et migration.
+- **Sauvegarde** versionnée (v3) avec somme de contrôle, copie de secours et migration.
+- **Premier voyage guidé** : à l'accueil, un seul gros bouton (« Jouer », puis « Lever l'ancre ») sous le pouce ; deux touchers suffisent pour être en mer, où une main fantôme montre la voile à hisser, puis s'efface pour de bon.
+- **Victoire et naufrage** : titres qui varient d'un capitaine à l'autre, une phrase qui nomme l'exploit de la sortie, la nouvelle route en dernier ; le naufrage dit ce qui a coulé le navire et se relance d'un toucher (« Revanche »).
+- **Lisible par tous** : textes à 4,5:1 au moins, cibles d'au moins 44 px, couleurs des coups d'abordage et de la mini-carte distinctes pour les trois daltonismes et toujours doublées d'une forme ou d'un symbole.
 - **Hors ligne** : service worker + manifeste, installable sur l'écran d'accueil.
 
 ## Appli Android
@@ -51,12 +54,13 @@ R munition, E / Entrée action, Échap pause, M muet.
 npm install
 npm run dev        # serveur local
 npm run verify     # typecheck + lint + tests + build
-npm run e2e        # Playwright (mobile + ordinateur), dont une campagne complète jouée en accéléré
+npm run e2e        # Playwright (mobile + ordinateur), dont la grille mobile et une campagne complète jouée en accéléré
+PORT=5xxx npm run e2e   # sur une machine partagée : un autre port que 4317
 npm run campagne   # campagne complète simulée sans navigateur
 ```
 
 Architecture : `src/core` (maths, RNG déterministe), `src/data` (navires, ennemis, mers), `src/sim` (simulation à pas fixe,
-sans DOM), `src/meta` (économie, progression), `src/save`, `src/game` (Session + App), `src/bot` (pilote automatique utilisé
+sans DOM), `src/meta` (économie, progression, premier geste guidé `guide.ts`, mots de victoire et de naufrage `praise.ts`), `src/save`, `src/game` (Session + App), `src/bot` (pilote automatique utilisé
 par les tests de campagne), `src/render` (Canvas 2D), `src/audio` (synthé WebAudio + shanties), `src/ui`.
 
 La CI (GitHub Actions) bloque sur typecheck, lint, tests unitaires, build et e2e ; le déploiement GitHub Pages part de `main`.

@@ -1,7 +1,7 @@
 /**
  * Parcours complet de l'appli Android de Kevcorsaire sur un vrai Android (émulateur de la CI ou
  * téléphone branché en USB) : installation, démarrage, polices embarquées, pont natif, réglages,
- * port (présentation de la mer), mer (voile, barre et bordée au doigt), bouton retour (réglages,
+ * présentation de la mer (premier voyage : directement en mer), main fantôme, mer (voile, barre et bordée au doigt), bouton retour (réglages,
  * présentation, port, mer, pause, menu), arrière-plan (pause au retour), paysage, cadence, sortie.
  *
  * Lancer : npm run mobile:test -- [chemin/vers/app.apk]
@@ -9,7 +9,7 @@
  */
 import { spawn } from 'node:child_process';
 import { createWriteStream, mkdirSync, readFileSync } from 'node:fs';
-import { back, check, diag, finish, homeAndBack, inForeground, launch, measureFps, MIN_FPS, rotate, screenPoint, sh, shot, sleep, tapOn, until, VERSION } from './android-kit.mjs';
+import { back, check, diag, finish, homeAndBack, inForeground, launch, measureFps, MIN_FPS, rendu, rotate, screenPoint, sh, shot, sleep, tapOn, until, VERSION } from './android-kit.mjs';
 
 const APK = process.argv[2] || 'android/app/build/outputs/apk/debug/app-debug.apk';
 const T = (id) => `[data-testid="${id}"]`;
@@ -34,6 +34,7 @@ async function toucherVers(page, sel, libelle, fn, arg = null) {
 
 /** Bouton retour, puis attente de l'état attendu. */
 async function retourVers(page, libelle, fn, arg = null) {
+  console.log(`      rendu avant le retour : ${await rendu()}`);
   await back();
   if (await until(page, libelle, fn, 8000, arg)) check(true, libelle);
   else await diag(libelle);
@@ -79,13 +80,14 @@ try {
   await retourVers(page, 'retour sur la présentation : elle se ferme (on reste au port)', auCalme, 'port');
   await retourVers(page, 'retour au port : menu', auCalme, 'titre');
   await toucherVers(page, T('jouer'), 'de nouveau au port', fenetre, 'intro-ok');
-  await toucherVers(page, T('intro-ok'), 'présentation lue au doigt', auCalme, 'port');
-
-  // En mer : voile hissée, barre tournée, bordée tirée au doigt.
-  await toucherVers(page, T('prendre-la-mer'), 'en mer au toucher', auCalme, 'mer');
+  // Premier voyage : « Lever l'ancre » sur la présentation part directement en mer (deux touchers
+  // depuis l'accueil) ; une main fantôme montre la voile, à travers laquelle on touche.
+  await toucherVers(page, T('intro-ok'), 'présentation lue au doigt : en mer directement', auCalme, 'mer');
   await sleep(1500);
+  check(await page.evaluate(() => !!document.querySelector('[data-testid="guide-main"]')?.getClientRects().length), 'main fantôme sur la voile au premier voyage');
   const n0 = await navire(page);
-  await toucherVers(page, T('voile-plus'), 'voile hissée au doigt', (v) => window.__kev.session().player?.sailTarget > v, n0.voile);
+  await toucherVers(page, T('voile-plus'), 'voile hissée au doigt, à travers la main', (v) => window.__kev.session().player?.sailTarget > v, n0.voile);
+  if (await until(page, 'la main fantôme s’efface après le premier geste', () => !document.querySelector('[data-testid="guide-main"]')?.getClientRects().length, 8000)) check(true, 'la main fantôme s’efface après le premier geste');
   const barre = await page.evaluate(() => { const b = document.querySelector('[data-testid="barre"]').getBoundingClientRect(); return { x: b.x, y: b.y + b.height / 2, w: b.width }; });
   const a = await screenPoint(page, barre.x + barre.w / 2, barre.y);
   const b = await screenPoint(page, barre.x + barre.w - 4, barre.y);

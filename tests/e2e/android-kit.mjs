@@ -62,13 +62,43 @@ export async function front() {
   await sleep(1500);
 }
 
-/** Touche retour du téléphone, appli ramenée au premier plan d'abord. */
+/** Nombre d'images dessinées par l'appli (Android, `dumpsys gfxinfo`), ou -1 si illisible. */
+async function imagesDessinees() {
+  const m = (await sh(`dumpsys gfxinfo ${PKG}`).catch(() => '')).match(/Total frames rendered: (\d+)/);
+  return m ? Number(m[1]) : -1;
+}
+
+/**
+ * Attend que l'appli ait fini de dessiner avant d'appuyer (touche ou toucher). Sur l'émulateur
+ * logiciel de la CI, une image d'un écran DOM (accueil, port, fenêtre) coûte de 2 à 5 s
+ * (`dumpsys gfxinfo`) ; pendant ce dessin, le fil principal d'Android attend la fin de l'image
+ * précédente, et un appui arrivé à ce moment reste plus de 5 s en file : Android déclare l'appli
+ * « ne répond pas » et la ferme. On attend donc qu'aucune nouvelle image n'ait été dessinée
+ * pendant 3 s. En mer, la scène se redessine sans cesse : on n'attend pas plus de `maxMs`.
+ */
+export async function ecranStable(maxMs = 8000) {
+  const fin = Date.now() + maxMs;
+  let avant = await imagesDessinees();
+  let calme = 0;
+  while (Date.now() < fin) {
+    await sleep(1000);
+    const n = await imagesDessinees();
+    // Illisible (-1) : dumpsys n'a pas eu de réponse, le rendu est occupé ; ce n'est pas le calme.
+    calme = n >= 0 && n === avant ? calme + 1 : 0;
+    if (calme >= 3) return true;
+    avant = n;
+  }
+  return false;
+}
+
+/** Touche retour du téléphone, appli ramenée au premier plan et écran stable d'abord. */
 export async function back() {
   await front();
+  await ecranStable();
   await sh('input keyevent KEYCODE_BACK');
 }
 
-/** Toucher réel au centre d'un élément (amené à l'écran d'abord). `holdMs` : doigt maintenu.
+/** Toucher réel au centre d'un élément (amené à l'écran d'abord, écran stable : voir ecranStable). `holdMs` : doigt maintenu.
  * Sans attendre la fin si `background` (pour lire l'état du jeu pendant l'appui). */
 export async function tapOn(page, sel, { holdMs = 0, background = false, fx = 0.5, fy = 0.5 } = {}) {
   await front();
@@ -76,6 +106,7 @@ export async function tapOn(page, sel, { holdMs = 0, background = false, fx = 0.
   const find = (s) => (s.startsWith('text=') ? [...document.querySelectorAll('button, a, [role=button]')].find((e) => e.offsetParent && e.textContent.trim().startsWith(s.slice(5))) : document.querySelector(s));
   await page.evaluate(([f, s]) => new Function(`return ${f}`)()(s)?.scrollIntoView({ block: 'center', inline: 'center' }), [find.toString(), sel]);
   await sleep(400);
+  await ecranStable();
   const r = await page.evaluate(
     ([f, s, fx, fy]) => {
       const el = new Function(`return ${f}`)()(s);
@@ -101,12 +132,33 @@ export async function tapOn(page, sel, { holdMs = 0, background = false, fx = 0.
 export async function diag(what) {
   const focus = (await sh('dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -2')).trim().replace(/\s+/g, ' ');
   const tag = PKG.split('.').pop();
-  const re = new RegExp(`Capacitor/AppPlugin|Capacitor/Console|Firing change|backButton|ANR in|not responding|AndroidRuntime|Fatal signal|lowmemorykiller|lmkd|chromium.*(crash|Renderer)|has died|ActivityTaskManager.*(${tag}|finish)|${tag}.*(died|Kill)|InputDispatcher.*(drop|focus)|${tag.toUpperCase()}`);
+  const re = new RegExp(`Capacitor/AppPlugin|Capacitor/Console|Firing change|backButton|ANR in|not responding|AndroidRuntime|Fatal signal|lowmemorykiller|lmkd|chromium.*(crash|Renderer)|has died|ActivityTaskManager.*(${tag}|finish)|${tag}.*(died|Kill)|InputDispatcher.*(drop|focus)|Davey|app_time_stats|${tag.toUpperCase()}`);
   const log = (await sh('logcat -d -v time'))
     .split('\n')
     .filter((l) => !/AppsFilter|ImeTracker|InputMethod/.test(l) && re.test(l))
     .slice(-25);
   console.log(`      ${what}\n      focus : ${focus}\n${log.map((l) => '      | ' + l.trim()).join('\n')}`);
+  await pileANR();
+}
+
+/** Après une « Application ne répond pas » : où le fil principal de l'appli était bloqué (pile
+ * Java enregistrée par Android dans la DropBox, lisible sans droits root). */
+export async function pileANR() {
+  const anr = await sh('dumpsys dropbox --print data_app_anr').catch(() => '');
+  // Le rapport contient aussi les piles d'autres processus (system_server…) : celle de l'appli suit sa ligne de commande.
+  const debut = anr.indexOf('"main" prio=', anr.lastIndexOf(`Cmd line: ${PKG}`));
+  if (debut < 0 || !anr.includes(`Cmd line: ${PKG}`)) return;
+  const pile = anr.slice(debut).split('\n').slice(0, 40);
+  const fin = pile.findIndex((l, i) => i > 0 && !l.trim());
+  console.log(`      fil principal pendant l'ANR :\n${pile.slice(0, fin > 0 ? fin : 40).map((l) => '      > ' + l.trim()).join('\n')}`);
+}
+
+/** Images rendues par l'appli depuis le dernier appel (Android, `dumpsys gfxinfo`), puis remise à zéro. */
+export async function rendu() {
+  const g = await sh(`dumpsys gfxinfo ${PKG}`).catch(() => '');
+  await sh(`dumpsys gfxinfo ${PKG} reset`).catch(() => '');
+  const val = (re) => g.match(re)?.[1] ?? '?';
+  return `${val(/Total frames rendered: (\d+)/)} images, ${val(/Janky frames: (\d+ \([\d.]+%\))/)} saccadées, médiane ${val(/50th percentile: (\d+ms)/)}, 99e centile ${val(/99th percentile: (\d+ms)/)}`;
 }
 
 /** Installation propre puis lancement ; renvoie la page de la WebView du jeu. */
@@ -146,7 +198,12 @@ export async function rotate(page, r) {
 
 /** L'appli est-elle encore au premier plan ? */
 export async function inForeground() {
-  // Fenêtre qui a le focus (plus sûr que la liste des activités, qui garde la dernière reprise).
+  // Activité au premier plan (topResumedActivity : l'activité reprise en ce moment, pas la
+  // dernière reprise). Le focus des fenêtres ne suffit pas : sur l'émulateur lent, le lanceur
+  // garde parfois le focus alors que l'appli est devant et reçoit les touches ; relancer
+  // l'activité pour rien la met alors en pause puis la reprend, ce qui met la partie en pause.
+  const top = await sh('dumpsys activity activities | grep -E "topResumedActivity" | head -1');
+  if (top.trim()) return top.includes(PKG);
   return (await sh('dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -2')).includes(PKG);
 }
 

@@ -39,6 +39,7 @@ export function defaultProfile(): Profile {
     stats: { sunk: 0, captured: 0, duelsWon: 0, duelsLost: 0, shots: 0, goldEarned: 0, frames: 0, wrecks: 0, treasures: 0 },
     settings: { ...DEFAULT_SETTINGS },
     introsSeen: [],
+    guideDone: false,
     endingSeen: false,
     writes: 0,
   };
@@ -63,6 +64,12 @@ export const MIGRATIONS: Record<number, Migration> = {
       unlocked: reached,
       settings: { ...DEFAULT_SETTINGS, music: off ? 0 : DEFAULT_SETTINGS.music, sfx: off ? 0 : DEFAULT_SETTINGS.sfx },
     };
+  },
+  // v3 : drapeau du premier geste guidé. Un capitaine qui a déjà navigué ne revoit pas la main.
+  2: (raw) => {
+    const st = obj(raw.stats);
+    const sailed = [st.frames, st.shots].some((n) => typeof n === 'number' && n > 0);
+    return { ...raw, guideDone: sailed };
   },
 };
 
@@ -133,6 +140,7 @@ export function sanitize(raw: Record<string, unknown>): Profile {
   for (const key of Object.keys(out.stats) as Array<keyof Profile['stats']>) out.stats[key] = int(st[key], 0, Number.MAX_SAFE_INTEGER, 0);
   out.settings = sanitizeSettings(raw.settings);
   out.introsSeen = idList(raw.introsSeen, 6).filter((n) => n >= 1);
+  out.guideDone = raw.guideDone === true;
   out.endingSeen = raw.endingSeen === true;
   out.writes = int(raw.writes, 0, Number.MAX_SAFE_INTEGER, 0);
   return out;
