@@ -83,7 +83,8 @@ export async function ecranStable(maxMs = 8000) {
   while (Date.now() < fin) {
     await sleep(1000);
     const n = await imagesDessinees();
-    calme = n === avant ? calme + 1 : 0;
+    // Illisible (-1) : dumpsys n'a pas eu de réponse, le rendu est occupé ; ce n'est pas le calme.
+    calme = n >= 0 && n === avant ? calme + 1 : 0;
     if (calme >= 3) return true;
     avant = n;
   }
