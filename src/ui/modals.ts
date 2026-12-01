@@ -5,6 +5,8 @@ import type { Profile, Settings } from '../save/schema';
 import type { Duel, Move } from '../sim/duel';
 import { MAX_ROUNDS, MOVE_NAMES } from '../sim/duel';
 import { rank } from '../meta/progress';
+import type { CauseNaufrage, Exploit } from '../meta/praise';
+import { phraseExploit, prochaineRecompense, raisonNaufrage } from '../meta/praise';
 import { setArt } from './art';
 import { button, fmt, h, icon } from './dom';
 
@@ -30,24 +32,55 @@ function captainBlock(boss: BossDef, line: string): HTMLElement {
 }
 
 export function bossIntro(boss: BossDef, go: () => void): HTMLElement {
-  return modal(captainBlock(boss, boss.taunt), h('div.row', {}, button(h('span', {}, icon('epee'), ' Au combat !'), go, 'btn red big', { 'data-testid': 'boss-ok' })));
+  return modal(captainBlock(boss, boss.taunt), h('div.row', {}, button(h('span', {}, icon('epee'), ' Au combat !'), go, 'btn primary big', { 'data-testid': 'boss-ok' })));
 }
 
-export function bossDefeat(boss: BossDef, last: boolean, nextSea: string | null, go: () => void): HTMLElement {
-  return modal(
-    h('div.wanted', { style: 'text-align:center' }, 'Victoire !'),
+/** Numérote les enfants pour qu'ils arrivent en file, toutes les 300 ms (--i). */
+function enFile(...els: HTMLElement[]): HTMLElement[] {
+  els.forEach((el, i) => {
+    el.classList.add('en-file');
+    el.style.setProperty('--i', String(i));
+  });
+  return els;
+}
+
+export interface Triomphe {
+  titre: string;
+  exploit: Exploit;
+  derniere: boolean;
+  merSuivante: string | null;
+}
+
+/** Capitaine vaincu : titre qui varie, la performance nommée, puis la prochaine récompense en dernier. */
+export function bossDefeat(boss: BossDef, t: Triomphe, go: () => void): HTMLElement {
+  return modal(...enFile(
+    h('div.wanted', { style: 'text-align:center', 'data-testid': 'titre-victoire' }, t.titre),
     captainBlock(boss, boss.defeat),
-    h('p', { style: 'text-align:center;margin:0' }, last ? 'L’Empire du Sel s’effondre. Les mers sont libres.' : nextSea ? `Nouvelle route ouverte : ${nextSea}.` : ''),
-    h('div.row', {}, button(last ? 'Voir la fin' : 'Rentrer au port', go, 'btn primary big', { 'data-testid': 'victoire-ok' })),
-  );
+    h('p.exploit', { 'data-testid': 'exploit' }, phraseExploit(t.exploit)),
+    h('p.recompense', { 'data-testid': 'recompense' }, '★ ', prochaineRecompense(t.derniere, t.merSuivante)),
+    h('div.row', {}, button(t.derniere ? 'Voir la fin' : 'Rentrer au port', go, 'btn primary big', { 'data-testid': 'victoire-ok' })),
+  ));
 }
 
-export function wreck(go: () => void): HTMLElement {
-  return modal(
+export interface NaufrageHooks {
+  /** Repartir en mer tout de suite, navire renfloué. */
+  revanche: () => void;
+  /** Rentrer au port (réparer, commercer). */
+  port: () => void;
+}
+
+/** Naufrage : court, dit pourquoi, et se relance d'un toucher. */
+export function wreck(cause: CauseNaufrage | null, hooks: NaufrageHooks): HTMLElement {
+  const r = raisonNaufrage(cause);
+  return modal(...enFile(
     h('h2', {}, 'Naufrage !'),
-    h('p.quote', {}, 'L’Effrontée sombre… Des pêcheurs repêchent ton équipage et remorquent l’épave jusqu’au port. La cargaison est perdue, et une partie de l’or avec.'),
-    h('div.row', {}, button('Renflouer au port', go, 'btn primary big', { 'data-testid': 'naufrage-ok' })),
-  );
+    h('p.quote', { 'data-testid': 'pourquoi' }, r.pourquoi),
+    h('p.conseil', {}, r.conseil, ' Ton navire est renfloué, mais la cargaison est perdue, et une partie de l’or avec.'),
+    h('div.row', {},
+      button('Revanche', hooks.revanche, 'btn primary big', { 'data-testid': 'revanche' }),
+      button('Rentrer au port', hooks.port, 'btn', { 'data-testid': 'naufrage-ok' }),
+    ),
+  ));
 }
 
 export function confirm(text: string, yes: string, onYes: () => void, onNo: () => void): HTMLElement {
