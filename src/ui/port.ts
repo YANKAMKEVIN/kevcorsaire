@@ -1,4 +1,5 @@
 import { BOSSES } from '../data/enemies';
+import { carteDesMers } from './cartemers';
 import { GOODS, GOOD_ORDER, cargoCount } from '../data/goods';
 import { SEAS, seaById } from '../data/seas';
 import { BUYABLE, SHIP_CLASSES } from '../data/ships';
@@ -188,26 +189,14 @@ export class PortScreen {
 
   private carte(body: HTMLElement): void {
     const p = this.session.profile;
-    const grid = h('div.sea-grid');
-    for (const sea of SEAS) {
-      const locked = sea.id > p.unlocked;
-      const card = h(`button.sea-card${locked ? '.locked' : ''}${sea.id === p.sea ? '.current' : ''}`, {
-        type: 'button', 'data-sea': String(sea.id), style: `--sea-col:${sea.palette.mid}`,
-        onclick: () => {
-          if (locked) return this.hooks.sound('refus');
-          this.session.chooseSea(sea.id);
-          this.hooks.sound('ouvrir');
-          this.tab = 'quai';
-          this.render();
-        },
+    body.append(h('div', { style: 'grid-column: 1 / -1' }, carteDesMers(p, {
+      choisir: (id) => {
+        this.session.chooseSea(id);
+        this.hooks.sound('ouvrir');
+        this.tab = 'quai';
+        this.render();
       },
-      h('span.num', {}, String(sea.id)),
-      h('span.name', {}, sea.name),
-      h('span.meta', {}, locked ? 'Vaincs le capitaine précédent pour ouvrir cette route.' : sea.intro),
-      h('span.meta', {}, bossDefeated(p, sea.id) ? `✓ ${BOSSES[sea.boss].captain} vaincu(e)` : locked ? '' : `☠ ${BOSSES[sea.boss].captain}`));
-      setArt(card, `mer${sea.id}`);
-      grid.append(card);
-    }
-    body.append(h('div', { style: 'grid-column: 1 / -1' }, grid));
+      refus: () => this.hooks.sound('refus'),
+    })));
   }
 }

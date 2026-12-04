@@ -3,6 +3,9 @@ import type { Controls, Side } from '../sim/types';
 
 export type Action = 'munition' | 'action' | 'pause' | 'son' | 'carte';
 
+/** Touches de navigation qu'un menu garde pour lui. */
+const MENU_KEYS = new Set(['Tab', 'Enter', 'NumpadEnter', 'Space']);
+
 /** Clavier + commandes tactiles, unifiés en commandes de simulation. */
 export class Input {
   private keys = new Set<string>();
@@ -19,6 +22,10 @@ export class Input {
         if (['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyQ', 'KeyD'].includes(e.code)) e.preventDefault();
         return;
       }
+      // Tant qu'un menu ou une fenêtre est ouvert (journal, port, pause), Tab, Entrée et Espace gardent
+      // leur rôle de clavier : passer d'une entrée à l'autre et l'activer (focus visible). En mer, sans
+      // fenêtre, ce sont des commandes du navire.
+      if (MENU_KEYS.has(e.code) && document.querySelector('.screen, .modal')) return;
       this.keys.add(e.code);
       switch (e.code) {
         case 'ArrowUp':

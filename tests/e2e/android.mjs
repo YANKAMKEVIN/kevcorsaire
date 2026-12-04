@@ -80,7 +80,7 @@ try {
   await retourVers(page, 'retour sur la présentation : elle se ferme (on reste au port)', auCalme, 'port');
   await retourVers(page, 'retour au port : menu', auCalme, 'titre');
   await toucherVers(page, T('jouer'), 'de nouveau au port', fenetre, 'intro-ok');
-  // Premier voyage : « Lever l'ancre » sur la présentation part directement en mer (deux touchers
+  // Premier voyage : « Hisser les voiles » sur la présentation part directement en mer (deux touchers
   // depuis l'accueil) ; une main fantôme montre la voile, à travers laquelle on touche.
   await toucherVers(page, T('intro-ok'), 'présentation lue au doigt : en mer directement', auCalme, 'mer');
   await sleep(1500);
@@ -128,7 +128,7 @@ try {
 
   // « Quitter vers le menu » au doigt : le menu ; retour : l'appli se ferme.
   await toucherVers(page, 'text=Quitter vers le menu', '« Quitter vers le menu » au doigt', auCalme, 'titre');
-  check(await page.evaluate(() => document.querySelector('[data-testid="jouer"]')?.textContent === 'Lever l’ancre'), 'partie gardée : « Lever l’ancre » proposé au menu');
+  check(await page.evaluate(() => document.querySelector('[data-testid="jouer"]')?.textContent === 'Reprendre le cap'), 'partie gardée : « Reprendre le cap » proposé au menu');
   await sleep(800);
   await back();
   await sleep(2500);

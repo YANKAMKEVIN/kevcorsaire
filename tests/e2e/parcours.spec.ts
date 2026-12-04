@@ -21,7 +21,7 @@ test('parcours joueur : titre, premier voyage, commandes, pause, port, sauvegard
   await page.goto('/?graine=7');
   await expect(page.locator('.logo')).toContainText('Kevcorsaire');
   await page.getByTestId('jouer').click();
-  // Premier voyage : « Lever l'ancre » sur la présentation de la mer part directement en mer.
+  // Premier voyage : « Hisser les voiles » sur la présentation de la mer part directement en mer.
   await page.getByTestId('intro-ok').click();
   await expect.poll(() => kev(page, (k) => k.screen())).toBe('mer');
   await expect(page.getByTestId('hud-or')).toBeVisible();
@@ -67,9 +67,9 @@ test('parcours joueur : titre, premier voyage, commandes, pause, port, sauvegard
   await expect.poll(() => kev(page, (k) => k.images())).toBeGreaterThan(figee);
   await page.getByTestId('pause').click();
   await page.getByText('Quitter vers le menu').click();
-  await expect(page.getByTestId('jouer')).toHaveText('Lever l’ancre');
+  await expect(page.getByTestId('jouer')).toHaveText('Reprendre le cap');
 
-  // Une partie existe : « Lever l'ancre » mène au port, et ses onglets.
+  // Une partie existe : « Reprendre le cap » mène au port, et ses onglets.
   await page.getByTestId('jouer').click();
   await expect(page.locator('.port-head h1')).toHaveText('Port-Franc');
   for (const tab of ['chantier', 'taverne', 'marche', 'carte', 'quai']) {
@@ -85,9 +85,9 @@ test('parcours joueur : titre, premier voyage, commandes, pause, port, sauvegard
   await expect(page.getByTestId('guide-main')).toBeHidden();
   await page.getByTestId('pause').click();
   await page.getByText('Quitter vers le menu').click();
-  await expect(page.getByTestId('jouer')).toHaveText('Lever l’ancre');
+  await expect(page.getByTestId('jouer')).toHaveText('Reprendre le cap');
   await page.reload();
-  await expect(page.getByTestId('jouer')).toHaveText('Lever l’ancre');
+  await expect(page.getByTestId('jouer')).toHaveText('Reprendre le cap');
   expect(errors).toEqual([]);
 });
 

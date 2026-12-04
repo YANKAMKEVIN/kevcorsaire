@@ -14,10 +14,12 @@ Dame Corail et l'Amirale Ysolde Ferrand.
 - **Quatre mers** : Émeraude, Brisants (tempête), Lanternes (brume), Fosse Pourpre (lave), chacune avec son port, ses forts, ses brûlots et son capitaine à plusieurs phases.
 - **Port** : chantier (réparation, améliorations, 5 navires), taverne (équipage, rumeurs), marché (sel, rhum, épices, soie), carte.
 - **Sauvegarde** versionnée (v3) avec somme de contrôle, copie de secours et migration.
-- **Premier voyage guidé** : à l'accueil, un seul gros bouton (« Jouer », puis « Lever l'ancre ») sous le pouce ; deux touchers suffisent pour être en mer, où une main fantôme montre la voile à hisser, puis s'efface pour de bon.
+- **Carte marine et journal de bord** (1.4.0) : l'interface est faite de vélin de carte, d'encre brune et de cire rouge. L'accueil est une carte marine posée sur la peinture du galion, titre en cartouche (Pirata One) et rose des vents dont l'aiguille oscille ; le menu est le journal de bord, des entrées datées à la plume, l'action principale scellée de cire (« Hisser les voiles », puis « Reprendre le cap »). On choisit sa mer en **traçant un cap** sur la carte des mers. En mer, le HUD est fait de feuillets du journal, d'une mini-carte au filet gradué, d'une rose des vents, d'une règle de navigation pour la barre et de deux sceaux de cire pour les bordées. Mouvement réduit : l'aiguille s'arrête, le cap se trace d'un coup.
+- **Premier voyage guidé** : à l'accueil, une seule entrée scellée (« Hisser les voiles ») sous le pouce ; deux touchers suffisent pour être en mer, où une main fantôme montre la voile à hisser, puis s'efface pour de bon.
 - **Victoire et naufrage** : titres qui varient d'un capitaine à l'autre, une phrase qui nomme l'exploit de la sortie, la nouvelle route en dernier ; le naufrage dit ce qui a coulé le navire et se relance d'un toucher (« Revanche »).
-- **Lisible par tous** : textes à 4,5:1 au moins, cibles d'au moins 44 px, couleurs des coups d'abordage et de la mini-carte distinctes pour les trois daltonismes et toujours doublées d'une forme ou d'un symbole.
+- **Lisible par tous** : textes à 4,5:1 au moins, cibles d'au moins 48 px, menus parcourables au clavier (Tab, Entrée) avec un focus bien visible, couleurs des coups d'abordage et de la mini-carte distinctes pour les trois daltonismes et toujours doublées d'une forme ou d'un symbole.
 - **Hors ligne** : service worker + manifeste, installable sur l'écran d'accueil.
+- **Polices embarquées** (paquets `@fontsource`, aucun lien externe) : Pirata One (titres), Fraunces, Nunito, toutes sous licence SIL Open Font License 1.1 (texte de la licence dans `node_modules/@fontsource/<police>/LICENSE`).
 
 ## Appli Android
 

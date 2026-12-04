@@ -4,7 +4,8 @@ import { CARTE, formeCarte } from '../../src/ui/palette';
 import type { Deficiency, Rgb } from './support/vision';
 import { contrast, deltaE, hex, simulate } from './support/vision';
 
-const css = readFileSync(new URL('../../src/ui/styles.css', import.meta.url), 'utf8');
+/** Toutes les feuilles de l'interface : base, matière (vélin), accueil, port, HUD. */
+const css = ['styles', 'velin', 'titre', 'port', 'hud'].map((f) => readFileSync(new URL(`../../src/ui/${f}.css`, import.meta.url), 'utf8')).join('\n');
 const token = (name: string): Rgb => {
   const m = css.match(new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`));
   if (!m?.[1]) throw new Error(`jeton introuvable : ${name}`);
@@ -16,8 +17,6 @@ const degrade = (sel: string): [Rgb, Rgb] => {
   if (!m?.[1] || !m[2]) throw new Error(`dégradé introuvable : ${sel}`);
   return [hex(m[1]), hex(m[2])];
 };
-/** Une couleur à moitié transparente posée sur un fond. */
-const sur = (c: Rgb, a: number, fond: Rgb): Rgb => c.map((v, i) => v * a + (fond[i] as number) * (1 - a)) as Rgb;
 const DALTONISMES: Deficiency[] = ['protanopie', 'deutéranopie', 'tritanopie'];
 const ecartMin = (a: Rgb, b: Rgb): number => Math.min(...DALTONISMES.map((d) => deltaE(simulate(a, d), simulate(b, d))));
 
@@ -31,19 +30,36 @@ describe('palette : lisibilité (4,5:1 au moins)', () => {
     expect(css).not.toMatch(/--parch:\s*#fff(fff)?\b/i);
   });
 
-  it('boutons d’action dorés : encre foncée lisible sur tout le dégradé', () => {
-    for (const c of ['#ffe39a', '#e6b04a', '#b9832a']) expect(contrast(hex('#2b1606'), hex(c)), c).toBeGreaterThanOrEqual(4.5);
+  it('journal de bord : encre sur vélin, vélin sur cire et sur bleu marine', () => {
+    for (const bg of ['velin', 'velin-2']) {
+      expect(contrast(token('encre'), token(bg)), `encre sur ${bg}`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(token('encre-2'), token(bg)), `encre pâle sur ${bg}`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(token('marine'), token(bg)), `dates à l’encre marine sur ${bg}`).toBeGreaterThanOrEqual(4.5);
+    }
+    // Boutons de cire (Effacer, bordées, notes de gloire) et étiquettes marines (onglet ouvert, consigne).
+    expect(contrast(token('velin'), token('cire'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token('velin'), token('marine'))).toBeGreaterThanOrEqual(4.5);
+    for (const c of ['#B3241E', '#9a1d18', '#7c1410']) expect(contrast(token('velin'), hex(c)), `BÂBORD / TRIBORD sur ${c}`).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('boutons discrets de l’accueil lisibles même sur le ciel le plus clair', () => {
-    const verre = sur(hex('#061018'), 0.78, [255, 255, 255]);
-    expect(contrast(token('foam'), verre)).toBeGreaterThanOrEqual(4.5);
-    expect(css).toContain('.btn.ghost { background: rgba(6, 16, 24, 0.78)');
+  it('l’accueil est une carte de vélin : dates, notes et titre lisibles sur tout son dégradé', () => {
+    for (const fond of ['#ECE2C6', '#E4D6B2', '#ECE1C4', '#E2D4AE']) {
+      for (const c of ['encre', 'encre-2', 'marine']) expect(contrast(token(c), hex(fond)), `${c} sur ${fond}`).toBeGreaterThanOrEqual(4.5);
+    }
+    // Le sous-titre de cire n'est écrit que sur la carte de l'accueil.
+    for (const fond of ['#ECE2C6', '#E4D6B2']) expect(contrast(token('cire'), hex(fond)), `sous-titre de cire sur ${fond}`).toBeGreaterThanOrEqual(4.5);
+    expect(css).toContain('linear-gradient(180deg, #ECE2C6, #E4D6B2)');
   });
 
-  it('textes posés sur la mer (objectif, vent) : pastille sombre sous le texte', () => {
-    const pastille = sur(hex('#061018'), 0.72, hex('#9fe0d8'));
-    expect(contrast(hex('#e3eeed'), pastille)).toBeGreaterThanOrEqual(4.5);
+  it('composants génériques retirés : ni bouton doré, ni bouton sombre à liseré, ni bulle crème', () => {
+    expect(css).not.toMatch(/\.btn\.ghost/);
+    expect(css).not.toMatch(/#ffe39a|#e6b04a/i);
+    expect(css).toMatch(/\.guide-bulle \{[^}]*background: var\(--marine\)/);
+  });
+
+  it('textes posés sur la mer (objectif, vent, notes) : feuillet de vélin opaque sous le texte', () => {
+    for (const sel of ['.goal', '.compass > div', '.toast']) expect(css, sel).toMatch(new RegExp(`${sel.replace(/[.>]/g, (m) => `\\${m}`)} \\{[^}]*background: var\\(--velin\\)`));
+    expect(contrast(token('encre'), token('velin'))).toBeGreaterThanOrEqual(4.5);
   });
 
   it('les trois coups de l’abordage gardent un texte blanc lisible', () => {
