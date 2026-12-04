@@ -9,6 +9,7 @@ import type { CauseNaufrage, Exploit } from '../meta/praise';
 import { phraseExploit, prochaineRecompense, raisonNaufrage } from '../meta/praise';
 import { setArt } from './art';
 import { button, fmt, h, icon } from './dom';
+import { VERBE, dateDeBord } from './journal';
 
 export function modal(...children: Array<Node | string>): HTMLElement {
   return h('div.modal', {}, h('div.panel.parch', {}, ...children));
@@ -16,14 +17,14 @@ export function modal(...children: Array<Node | string>): HTMLElement {
 
 export function seaIntro(sea: SeaDef, go: () => void): HTMLElement {
   const m = modal(
-    h('div.muted', { style: 'font-weight:800;letter-spacing:0.15em;text-transform:uppercase;font-size:0.75rem' }, `Mer ${sea.id} sur 4`),
+    h('div.entete-page', {}, h('span', {}, `Mer ${sea.id} sur 4`), h('span', {}, dateDeBord(new Date()))),
     h('h2', {}, sea.name),
     h('p.quote', {}, sea.intro),
-    h('div.row', {}, button('Lever l’ancre', go, 'btn primary big', { 'data-testid': 'intro-ok' })),
+    h('div.row', {}, button(VERBE.partir, go, 'btn primary big', { 'data-testid': 'intro-ok' })),
   );
-  const art = h('div', { style: 'height:150px;border-radius:10px;border:2px solid #8a5a1a;background:var(--art, linear-gradient(160deg,#2a8c8c,#0b1a24)) center / cover' });
+  const art = h('div.vue-cote', { role: 'img', 'aria-label': `Vue de ${sea.name}` });
   setArt(art, `mer${sea.id}`);
-  m.firstElementChild?.prepend(art);
+  m.firstElementChild?.firstElementChild?.after(art);
   return m;
 }
 

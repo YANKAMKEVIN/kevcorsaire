@@ -4,7 +4,7 @@ import type { Locator, Page } from '@playwright/test';
 /**
  * Grille du top 10 mobile, sur un téléphone debout (Pixel 7) : un seul gros bouton d'action sous le
  * pouce, deux touchers au plus avant de jouer, premier geste guidé par une main fantôme et fait en
- * moins de 10 s, textes lisibles (4,5:1), cibles d'au moins 44 px, naufrage qui se relance d'un toucher.
+ * moins de 10 s, textes lisibles (4,5:1), cibles d'au moins 48 px, naufrage qui se relance d'un toucher.
  * Chaque mesure attend la fin des animations d'entrée : la CI est plus lente que nos machines.
  */
 
@@ -30,13 +30,13 @@ async function stable(page: Page, loc: Locator): Promise<void> {
   }, { intervals: [150], timeout: 10_000 }).toBe(true);
 }
 
-/** Cibles tactiles visibles de moins de 44 px. */
+/** Cibles tactiles visibles de moins de 48 px. */
 const petitesCibles = (page: Page): Promise<string[]> =>
   page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>('button, input, [role=button], [data-testid="barre"]')]
       .filter((e) => {
         const r = e.getBoundingClientRect();
-        return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden' && (r.width < 44 || r.height < 44);
+        return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden' && (r.width < 48 || r.height < 48);
       })
       .map((e) => `${e.dataset.testid ?? e.textContent?.trim()} ${Math.round(e.getBoundingClientRect().width)}×${Math.round(e.getBoundingClientRect().height)}`),
   );
@@ -92,7 +92,7 @@ const textesPeuLisibles = (page: Page): Promise<string[]> =>
     return [...new Set(out)];
   });
 
-test('grille : accueil sous le pouce, premier geste guidé en moins de 10 s, lisible, cibles de 44 px', async ({ page, isMobile }) => {
+test('grille : accueil sous le pouce, premier geste guidé en moins de 10 s, lisible, cibles de 48 px', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'mesurée sur un téléphone debout');
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -103,19 +103,20 @@ test('grille : accueil sous le pouce, premier geste guidé en moins de 10 s, lis
   // Accueil : un seul gros bouton d'action, au moins 240 × 52, centré entre 72 et 79 % de la hauteur.
   const jouer = page.getByTestId('jouer');
   await stable(page, jouer);
-  await expect(jouer).toHaveText('Jouer');
+  await expect(jouer).toHaveText('Hisser les voiles');
   const b = await jouer.boundingBox();
-  if (!b) throw new Error('bouton Jouer introuvable');
+  if (!b) throw new Error('entrée « Hisser les voiles » introuvable');
   const centre = (b.y + b.height / 2) / h;
   expect(b.width, 'largeur du bouton principal').toBeGreaterThanOrEqual(240);
   expect(b.height, 'hauteur du bouton principal').toBeGreaterThanOrEqual(52);
   expect(centre, `centre du bouton à ${(centre * 100).toFixed(1)} %`).toBeGreaterThanOrEqual(0.72);
   expect(centre).toBeLessThanOrEqual(0.79);
-  await expect(page.locator('.title .btn.primary'), 'une seule couleur d’action à l’accueil').toHaveCount(1);
+  await expect(page.locator('.title .entree.sceau'), 'un seul sceau de cire (une seule action) à l’accueil').toHaveCount(1);
+  await expect(page.locator('.title .btn'), 'l’accueil n’a que des entrées du journal').toHaveCount(0);
   expect(await petitesCibles(page), 'cibles de l’accueil').toEqual([]);
   expect(await textesPeuLisibles(page), 'textes de l’accueil').toEqual([]);
 
-  // Deux touchers au plus avant de jouer : « Jouer », puis « Lever l'ancre » sur la mer présentée.
+  // Deux touchers au plus avant de jouer : « Hisser les voiles » à l'accueil, puis sur la mer présentée.
   let touchers = 0;
   await jouer.tap();
   touchers++;
@@ -175,7 +176,7 @@ test('grille : accueil sous le pouce, premier geste guidé en moins de 10 s, lis
   // Au retour, la partie existe et la main ne revient toujours pas.
   await page.reload();
   await stable(page, jouer);
-  await expect(jouer).toHaveText('Lever l’ancre');
+  await expect(jouer).toHaveText('Reprendre le cap');
   expect(await petitesCibles(page), 'cibles de l’accueil avec une partie').toEqual([]);
   await jouer.tap();
   const partir = page.getByTestId('prendre-la-mer');

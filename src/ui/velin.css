@@ -1,0 +1,72 @@
+/* Matière commune : vélin de carte marine, encre brune, cire rouge. Boutons, fenêtres, entrées du
+   journal de bord et sceaux. */
+
+/* Boutons : étiquettes de vélin cernées d'encre, coins vifs (on ne coupe pas une carte en rond). */
+.btn { font: 700 1rem var(--serif); color: var(--encre); background: var(--velin); border: 1.5px solid var(--encre); border-radius: 2px; padding: 0.7em 1.2em; min-height: 48px; min-width: 48px; cursor: pointer; box-shadow: 0 2px 0 rgba(43, 33, 24, 0.55), inset 0 0 0 3px var(--velin), inset 0 0 0 4px rgba(43, 33, 24, 0.25); transition: transform 0.12s; display: inline-flex; gap: 0.45em; align-items: center; justify-content: center; }
+.btn:hover { background: #EFE5CB; }
+.btn:active { transform: translateY(1px); box-shadow: 0 1px 0 rgba(43, 33, 24, 0.55); }
+.btn:disabled { color: #6b5a45; border-color: #8c7a62; box-shadow: none; cursor: default; background: #E2D6B6; }
+/* L'action d'une fenêtre : une entrée scellée d'un cachet de cire. */
+.btn.primary { position: relative; font: italic 800 1.05rem var(--serif); padding-left: 3.1em; border-color: var(--encre); border-bottom: 3px double var(--cire); }
+.btn.primary::before { content: ''; position: absolute; left: 0.6em; top: 50%; width: 1.75em; height: 1.75em; margin-top: -0.875em; border-radius: 50% 46% 52% 48% / 48% 52% 47% 51%; background: radial-gradient(circle at 35% 30%, #d4463e, var(--cire) 55%, #7c1410); box-shadow: 0 1px 2px rgba(43, 33, 24, 0.55), inset 0 0 0 3px rgba(124, 20, 16, 0.55); transform: rotate(-12deg); }
+/* Effacer, renoncer : cire pleine, texte de vélin. */
+.btn.red { color: var(--velin); background: var(--cire); border-color: #5e100c; box-shadow: 0 2px 0 rgba(43, 33, 24, 0.55), inset 0 0 0 3px var(--cire), inset 0 0 0 4px rgba(233, 221, 189, 0.45); }
+.btn.big { font-size: 1.15rem; padding-top: 0.85em; padding-bottom: 0.85em; }
+.btn.primary.big { padding-left: 3.1em; padding-right: 1.6em; }
+.btn.small { padding: 0.45em 0.8em; font-size: 0.9rem; }
+.btn.icon { padding: 0; width: 48px; height: 48px; flex: none; }
+.btn.icon .ico { width: 1.4em; height: 1.4em; }
+.btn.on { color: var(--velin); background: var(--marine); box-shadow: 0 2px 0 rgba(43, 33, 24, 0.55), inset 0 0 0 3px var(--marine), inset 0 0 0 4px rgba(233, 221, 189, 0.5); }
+/* Focus clavier : un trait de cire bien visible, sur le vélin comme sur la mer. */
+button:focus-visible, input:focus-visible, .btn:focus-visible { outline: 3px solid var(--cire); outline-offset: 3px; box-shadow: 0 0 0 7px rgba(233, 221, 189, 0.85); }
+
+/* Vélin : pages du journal (fenêtres, cartes du port). Lignes réglées bleues, filet d'encre. */
+.parch { color: var(--encre); background: radial-gradient(ellipse at 18% 8%, rgba(255, 255, 255, 0.3), transparent 55%), radial-gradient(ellipse at 92% 100%, rgba(120, 80, 30, 0.16), transparent 60%), repeating-linear-gradient(180deg, transparent 0 31px, rgba(18, 58, 94, 0.1) 31px 32px), linear-gradient(180deg, #ECE1C4, #E2D4AE); border-radius: 2px; border: 1px solid #8c7350; box-shadow: 0 16px 34px rgba(0, 0, 0, 0.45), inset 0 0 0 4px rgba(233, 221, 189, 0.9), inset 0 0 0 5px rgba(43, 33, 24, 0.55), inset 0 0 30px rgba(120, 80, 30, 0.16); }
+.parch h2, .parch h3 { font-family: var(--serif); color: var(--encre); margin: 0 0 0.4rem; }
+.parch h3 { font: italic 800 1.1rem var(--serif); border-bottom: 1.5px solid var(--cire); padding-bottom: 0.2rem; }
+.parch .muted { color: #654321; }
+
+/* Fenêtres : une page du journal de bord, reliée de cuir à gauche (couture en pointillés). */
+.modal { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; background: rgba(4, 10, 16, 0.6); padding: calc(14px + var(--safe-t)) calc(14px + var(--safe-r)) calc(14px + var(--safe-b)) calc(14px + var(--safe-l)); overflow-y: auto; touch-action: pan-y; }
+.modal .panel { position: relative; width: min(560px, 100%); padding: 20px 20px 20px 34px; display: flex; flex-direction: column; gap: 10px; animation: rise 0.35s ease-out; max-height: 100%; overflow-y: auto; border-left: 14px solid #3a2a1c; }
+.modal .panel::before { content: ''; position: absolute; left: -9px; top: 10px; bottom: 10px; border-left: 2px dashed rgba(233, 221, 189, 0.55); }
+.modal .panel.wide { width: min(820px, 100%); }
+.modal h2 { font: 400 clamp(1.8rem, 5vw, 2.4rem) / 1.05 var(--logo); margin: 0; color: var(--encre); }
+.modal .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.captain { display: grid; grid-template-columns: minmax(110px, 38%) 1fr; gap: 14px; align-items: center; }
+.captain .art { aspect-ratio: 4 / 5; border-radius: 2px; border: 1.5px solid var(--encre); outline: 1px solid var(--encre); outline-offset: 3px; background: var(--art, linear-gradient(160deg, #6a4a3a, #2a1a14)) center / cover; display: grid; place-items: center; font-size: 3.4rem; color: rgba(255,240,210,0.6); }
+.quote { font: italic 700 1.05rem/1.45 var(--serif); color: #4a1f10; }
+.setting { display: flex; justify-content: space-between; align-items: center; gap: 10px; font: 700 1rem var(--serif); border-bottom: 1px solid rgba(18, 58, 94, 0.25); }
+.setting input[type=range] { width: 160px; height: 48px; margin: 0; accent-color: var(--marine); }
+.keys { font-size: 0.85rem; line-height: 1.6; color: #5a3a1e; }
+.keys kbd { font: 800 0.75rem var(--sans); background: var(--velin); border: 1px solid var(--encre); border-radius: 2px; padding: 1px 5px; }
+.wanted { font: 400 1.6rem var(--logo); color: #7a1a14; letter-spacing: 0.04em; }
+.rumor { font: italic 600 0.95rem/1.45 var(--serif); color: #4a2a14; border-left: 3px solid var(--cire); padding-left: 10px; }
+.poster { display: grid; grid-template-columns: 90px 1fr; gap: 12px; align-items: center; }
+.poster .face { width: 90px; height: 110px; border-radius: 2px; border: 1.5px solid var(--encre); outline: 1px solid var(--encre); outline-offset: 3px; background: var(--art, linear-gradient(180deg, #8a6a4a, #4a2f1e)) center / cover; display: grid; place-items: center; color: rgba(255,240,210,0.8); font-size: 2.6rem; }
+
+/* Entrées du journal de bord : marge datée (filet de cire), texte à la plume, ligne réglée. */
+.entree { position: relative; display: grid; grid-template-columns: 62px 1fr auto; align-items: center; column-gap: 12px; min-height: 52px; width: 100%; padding: 6px 4px 8px 0; margin: 0; border: 0; border-bottom: 1px solid rgba(18, 58, 94, 0.4); background: transparent; color: var(--encre); text-align: left; cursor: pointer; font: inherit; }
+.entree::before { content: attr(data-date); align-self: stretch; display: flex; align-items: center; justify-content: flex-end; padding-right: 9px; border-right: 2px solid rgba(179, 36, 30, 0.75); font: 600 0.78rem var(--serif); color: var(--marine); white-space: nowrap; }
+.entree[data-note]::after { content: attr(data-note); font: italic 600 0.78rem var(--serif); color: var(--encre-2); white-space: nowrap; }
+.entree-texte { font: italic 700 1.12rem/1.2 var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 440px) { .entree[data-note]::after { display: none; } }
+.entree:hover { background: rgba(18, 58, 94, 0.06); }
+.entree:active .entree-texte { transform: translateY(1px); }
+.trait-plume { position: absolute; left: 74px; right: 8px; bottom: 5px; height: 2px; background: var(--encre); border-radius: 1px; transform: scaleX(0); transform-origin: left; animation: plume 0.9s 0.35s cubic-bezier(0.6, 0, 0.3, 1) forwards; opacity: 0.35; }
+.entree.sceau { grid-template-columns: 62px 1fr; min-height: 64px; }
+.entree.sceau::before { display: none; }
+.entree.sceau .entree-texte { font: italic 800 1.45rem/1.1 var(--serif); }
+.entree.sceau .trait-plume { background: var(--cire); opacity: 0.8; }
+@keyframes plume { to { transform: scaleX(1); } }
+
+/* Cachet de cire : rose des vents en relief sur une goutte irrégulière. */
+.sceau-cire { justify-self: center; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50% 46% 52% 48% / 48% 52% 47% 51%; background: radial-gradient(circle at 35% 30%, #d4463e, var(--cire) 55%, #7c1410); box-shadow: 0 2px 3px rgba(43, 33, 24, 0.5), inset 0 -2px 5px rgba(60, 8, 6, 0.45); transform: rotate(-10deg); }
+.sceau-cire svg { width: 40px; height: 40px; }
+.sceau-cire path { fill: rgba(70, 10, 8, 0.55); }
+.sceau-cire circle { fill: none; stroke: rgba(255, 220, 200, 0.28); stroke-width: 1.6; }
+
+/* Présentation d'une mer : en-tête de page daté, puis la « vue de côte » peinte, comme les marins en
+   dessinaient dans la marge des cartes. */
+.entete-page { display: flex; justify-content: space-between; font: 700 0.75rem var(--serif); letter-spacing: 0.15em; text-transform: uppercase; color: var(--marine); border-bottom: 1px solid var(--encre); padding-bottom: 3px; }
+.vue-cote { height: 150px; border: 1.5px solid var(--encre); outline: 1px solid var(--encre); outline-offset: 3px; margin: 4px; background: var(--art, linear-gradient(160deg, #2a8c8c, #0b1a24)) center / cover; }

@@ -8,6 +8,7 @@ import type { Ship, Side, World } from '../sim/types';
 import { pointOfSail } from '../sim/wind';
 import { button, fmt, h, icon } from './dom';
 import { CARTE, formeCarte } from './palette';
+import { roseSvg } from './rose';
 
 export interface HudHooks {
   pause: () => void;
@@ -29,6 +30,9 @@ export class Hud {
   private miniBg: HTMLCanvasElement | null = null;
   private miniWorld: World | null = null;
   private compass: HTMLElement;
+  private aiguille: Element | null;
+  private allure: HTMLElement;
+  private noeuds: HTMLElement;
   private toasts: HTMLElement;
   private knob: HTMLElement;
   private dots: HTMLElement;
@@ -47,11 +51,14 @@ export class Hud {
     this.gold = h('span.gold', { 'data-testid': 'hud-or' }, '0');
     this.goal = h('div.goal');
     this.mini = h('canvas.minimap', { width: 224, height: 224 });
-    this.compass = h('div.compass');
+    this.compass = h('div.compass', { html: roseSvg({ taille: 52 }) }, h('div'), h('div'));
+    this.aiguille = this.compass.querySelector('.aiguille-axe');
+    this.allure = this.compass.children[1] as HTMLElement;
+    this.noeuds = this.compass.children[2] as HTMLElement;
     this.toasts = h('div.toasts');
     const top = h('div.hud-top', {},
-      h('div.gauges', {}, icon('coque'), this.hull, v0, icon('voile'), this.sails, v1, icon('equipage'), this.crew, v2),
-      h('div.hud-mid', {}, h('div.chip', {}, icon('piece'), this.gold), this.goal),
+      h('div.gauges.feuillet', { 'aria-label': 'Coque, voiles, équipage' }, icon('coque'), this.hull, v0, icon('voile'), this.sails, v1, icon('equipage'), this.crew, v2),
+      h('div.hud-mid', {}, h('div.chip.feuillet', { 'aria-label': 'Coffre' }, icon('piece'), this.gold), this.goal),
       h('div.hud-right', {}, button(icon('pause'), hooks.pause, 'btn icon pausebtn', { 'aria-label': 'Pause', 'data-testid': 'pause' }), this.mini),
     );
     // Barre tactile.
@@ -61,7 +68,7 @@ export class Hud {
     this.dots = h('div.sail-dots', {}, h('i'), h('i'), h('i'));
     const sailbox = h('div.sailbox', {},
       button(icon('bas'), () => { input.sailDown(); hooks.press(); }, 'btn icon', { 'aria-label': 'Réduire la voile', 'data-testid': 'voile-moins' }),
-      h('div', { style: 'display:flex;flex-direction:column;align-items:center;gap:2px;font-size:0.62rem;font-weight:800' }, icon('voile'), this.dots),
+      h('div.sail-mid.feuillet', {}, icon('voile'), this.dots),
       button(icon('haut'), () => { input.sailUp(); hooks.press(); }, 'btn icon', { 'aria-label': 'Hisser la voile', 'data-testid': 'voile-plus' }),
     );
     const mkFire = (side: Side, label: string): { el: HTMLElement; fill: HTMLElement } => {
@@ -141,7 +148,10 @@ export class Hud {
       const r = renownIn(session.profile, sea.id);
       this.goal.textContent = w.bossState === 'vaincu' ? 'Mer libérée' : w.bossState === 'actif' ? '☠ Le capitaine est sorti' : `Renommée ${r}/${sea.renownGoal}`;
       const kn = Math.round(player.speed / 10);
-      this.compass.innerHTML = `${this.windSvg(w.wind.angle - player.heading)}<div>${pointOfSail(player.heading, w.wind)}</div><div>${kn} nœuds</div>`;
+      // Le nord de la rose est l'avant du navire ; l'aiguille de cire montre d'où vient le vent.
+      this.aiguille?.setAttribute('transform', `rotate(${(((w.wind.angle - player.heading) * 180) / Math.PI + 90).toFixed(1)} 50 50)`);
+      this.allure.textContent = pointOfSail(player.heading, w.wind);
+      this.noeuds.textContent = `${kn} nœuds`;
       this.ammoBtn.textContent = AMMO[player.ammo].short;
       this.dots.querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', i < Math.round(player.sailTarget)));
       this.drawMini(w, player);
@@ -165,11 +175,6 @@ export class Hud {
     }
     session.toasts.length = 0;
     while (this.toasts.childElementCount > 3) this.toasts.firstElementChild?.remove();
-  }
-
-  private windSvg(rel: number): string {
-    const deg = (rel * 180) / Math.PI + 90;
-    return `<svg viewBox="0 0 40 40" width="38" height="38"><circle cx="20" cy="20" r="18" fill="rgba(6,16,24,0.6)" stroke="rgba(201,162,74,0.7)"/><path d="M20 6 L25 26 L20 22 L15 26 Z" fill="#e9f6f2" transform="rotate(${deg.toFixed(1)} 20 20)"/><path d="M20 4 L22 9 L18 9 Z" fill="#ffd56b"/></svg>`;
   }
 
   private drawMini(w: World, p: Ship): void {
@@ -196,9 +201,6 @@ export class Hud {
       this.miniBg = c;
     }
     g.save();
-    g.beginPath();
-    g.arc(S / 2, S / 2, S / 2, 0, TAU);
-    g.clip();
     g.drawImage(this.miniBg, 0, 0);
     g.fillStyle = 'rgba(255, 233, 166, 0.9)';
     g.font = `${Math.round(S * 0.09)}px sans-serif`;

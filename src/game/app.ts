@@ -145,12 +145,12 @@ export class App implements JeuNatif {
     });
     this.setScreen('port', port.el, 'port');
     const p = this.session.profile;
-    // Premier voyage : « Lever l'ancre » sur la présentation part en mer tout de suite
+    // Premier voyage : « Hisser les voiles » sur la présentation part en mer tout de suite
     // (deux touchers entre l'accueil et le premier geste de jeu).
     if (intro && !p.introsSeen.includes(p.sea)) this.showSeaIntro(!p.guideDone);
   }
 
-  /** Présentation d'une mer ; `puisLarguer` : son bouton « Lever l'ancre » part en mer. */
+  /** Présentation d'une mer ; `puisLarguer` : son bouton « Hisser les voiles » part en mer. */
   private showSeaIntro(puisLarguer: boolean): void {
     const p = this.session.profile;
     this.openOverlay(seaIntro(seaById(p.sea), () => {
